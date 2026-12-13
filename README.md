@@ -17,6 +17,10 @@ GitHub bytes are the artifact. Hugging Face Hub is a publish mirror.
 <!-- /szl:header -->
 
 <!-- SZL-KERNEL-STATUS:import-LIVE:START -->
+## Scope and data boundary
+
+The clinical scope and data boundary are UNKNOWN. The excerpt does not state that the repository is non-clinical, define a patient-data or PHI policy, or establish a synthetic-only requirement.
+
 ## Status
 
 > **STATUS: import-LIVE** on CPU (source-tree / Kernel Hub `get_kernel`). Triton fused path is **UNAVAILABLE**.
@@ -106,6 +110,14 @@ Not a FlexAttention rehost. No CUDA benches. No speedup claim.
 Doctrine v11. Λ = Conjecture 1 OPEN.
 
 Estate on Hugging Face: models, datasets and Spaces are published under the [SZLHOLDINGS](https://huggingface.co/SZLHOLDINGS) org.
+
+## What this is NOT
+
+- The Triton fused path is UNAVAILABLE; no cubin and no timed GPU run are claimed.
+- CPU import-LIVE status provides no tokens/s or joules measurement and is not a Hub immutable-pin qualification.
+- An observed head, a branch name, or a successful import does not qualify a release.
+- The revision format check does not verify hashes, publisher authorization, or compatibility.
+- `trust_remote_code=True` permits execution of the selected repository's Python and requires review of the exact revision, its provenance, and publication evidence before enabling it.
 
 ## License
 
