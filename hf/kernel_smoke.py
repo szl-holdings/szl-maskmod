@@ -13,19 +13,19 @@ from __future__ import annotations
 
 
 def _hard_mask_check(kernel, torch):
-    # Uniform valid logits make the result exact. A softcap maps -inf to
-    # a finite logit, so exclusions must survive the callback.
+    # A softcap maps -inf to a finite logit. A bias on the second key
+    # gives it twice the weight, so dropping the callback also fails.
     q = torch.zeros(1, 1, 2, 8)
     v = torch.empty_like(q)
     v[..., 0, :] = 1
     v[..., 1, :] = 7
 
     def softcap(scores, q_idx, k_idx):
-        return scores.tanh()
+        return scores.tanh() + k_idx * 0.6931471805599453  # log(2)
 
     keep = torch.tensor([[False, True], [False, False]])
     for causal, block, expected in (
-        (True, None, (1.0, 4.0)),
+        (True, None, (1.0, 5.0)),
         (False, keep, (7.0, 0.0)),
         (True, keep, (0.0, 0.0)),
     ):
