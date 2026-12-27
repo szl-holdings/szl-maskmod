@@ -12,6 +12,28 @@ must produce different receipts.
 from __future__ import annotations
 
 
+def _hard_mask_check(kernel, torch):
+    # Uniform valid logits make the result exact. A softcap maps -inf to
+    # a finite logit, so exclusions must survive the callback.
+    q = torch.zeros(1, 1, 2, 8)
+    v = torch.empty_like(q)
+    v[..., 0, :] = 1
+    v[..., 1, :] = 7
+
+    def softcap(scores, q_idx, k_idx):
+        return scores.tanh()
+
+    keep = torch.tensor([[False, True], [False, False]])
+    for causal, block, expected in (
+        (True, None, (1.0, 4.0)),
+        (False, keep, (7.0, 0.0)),
+        (True, keep, (0.0, 0.0)),
+    ):
+        got = kernel.maskmod_attn(q, q, v, score_mod=softcap, causal=causal, block_mask=block)
+        want = torch.tensor(expected).reshape(1, 1, 2, 1).expand_as(q)
+        torch.testing.assert_close(got, want, rtol=0, atol=1e-6)
+
+
 def smoke(kernel):
     import torch
 
@@ -19,6 +41,7 @@ def smoke(kernel):
     if report.get("ok") is not True:
         raise AssertionError(f"selfcheck failed: {report}")
 
+    _hard_mask_check(kernel, torch)
     torch.manual_seed(5)
     q = k = v = torch.randn(1, 1, 4, 8)
     mask_a = torch.tensor([[1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 1]], dtype=torch.bool)
@@ -37,4 +60,4 @@ def smoke(kernel):
         raise AssertionError(f"unexpected causal block occupancy: {occupancy.tolist()}")
 
     return {"selfcheck_ok": True, "max_abs_vs_sdpa_causal": report["max_abs_vs_sdpa_causal"],
-            "topology_bound": True, "occupancy": occupancy.tolist()}
+            "hard_exclusions": True, "topology_bound": True, "occupancy": occupancy.tolist()}
